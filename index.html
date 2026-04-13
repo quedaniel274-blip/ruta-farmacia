@@ -1,0 +1,641 @@
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Encuentra farmacias abiertas cerca de ti en tiempo real. Busca rutas optimizadas y accede a horarios actualizados.">
+    <meta name="theme-color" content="#A91079">
+    <title>Ruta de Farmacias - Encuentra Farmacias Abiertas</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0F051D 0%, #1A0A2E 100%);
+            color: #ECEDEE;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ad-space-top, .ad-space-bottom {
+            background: rgba(169, 16, 121, 0.1);
+            border: 2px solid #A91079;
+            padding: 20px;
+            text-align: center;
+            color: #9BA1A6;
+            font-size: 14px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .ad-space-top {
+            border-bottom: 2px solid #A91079;
+        }
+
+        .ad-space-bottom {
+            border-top: 2px solid #A91079;
+        }
+
+        .ad-placeholder {
+            font-style: italic;
+            opacity: 0.7;
+        }
+
+        .container {
+            flex: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #A91079, #E91E8C);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #9BA1A6;
+            font-size: 14px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .transport-selector, .mode-toggle {
+            display: flex;
+            gap: 8px;
+            background: rgba(46, 2, 73, 0.8);
+            border: 1px solid #A91079;
+            border-radius: 20px;
+            padding: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .transport-btn, .mode-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 16px;
+            background: transparent;
+            color: #9BA1A6;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .transport-btn.active, .mode-btn.active {
+            background: #A91079;
+            color: white;
+        }
+
+        .search-btn {
+            padding: 12px 32px;
+            background: linear-gradient(135deg, #A91079, #E91E8C);
+            border: none;
+            border-radius: 20px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px rgba(169, 16, 121, 0.3);
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(169, 16, 121, 0.5);
+        }
+
+        .search-btn:active {
+            transform: scale(0.97);
+        }
+
+        .search-btn.loading {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .status-message {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .status-loading {
+            background: rgba(169, 16, 121, 0.2);
+            color: #A91079;
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #F87171;
+        }
+
+        .status-success {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ADE80;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .map-container {
+            background: rgba(26, 10, 46, 0.8);
+            border: 1px solid #A91079;
+            border-radius: 16px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            min-height: 400px;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
+        }
+
+        .map-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 12px;
+            color: #9BA1A6;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .pharmacies-list {
+            background: rgba(26, 10, 46, 0.8);
+            border: 1px solid #A91079;
+            border-radius: 16px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pharmacies-header {
+            padding: 16px;
+            border-bottom: 1px solid rgba(169, 16, 121, 0.3);
+            font-weight: 600;
+            color: #A91079;
+            font-size: 14px;
+        }
+
+        .pharmacies-scroll {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        .pharmacy-item {
+            padding: 16px;
+            border-bottom: 1px solid rgba(169, 16, 121, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .pharmacy-item:hover {
+            background: rgba(169, 16, 121, 0.1);
+        }
+
+        .pharmacy-info {
+            flex: 1;
+        }
+
+        .pharmacy-name {
+            font-weight: 600;
+            color: #ECEDEE;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .verified-badge {
+            background: #FFD700;
+            color: #0F051D;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .pharmacy-address {
+            font-size: 12px;
+            color: #9BA1A6;
+            margin-bottom: 4px;
+        }
+
+        .pharmacy-hours {
+            font-size: 11px;
+            color: #A91079;
+        }
+
+        .pharmacy-distance {
+            text-align: right;
+            font-weight: 600;
+            color: #A91079;
+            font-size: 14px;
+        }
+
+        .pharmacy-empty {
+            padding: 32px 16px;
+            text-align: center;
+            color: #9BA1A6;
+        }
+
+        .whatsapp-fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 56px;
+            height: 56px;
+            background: #25D366;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4);
+            transition: all 0.3s ease;
+            z-index: 100;
+            border: none;
+            color: white;
+            font-size: 24px;
+        }
+
+        .whatsapp-fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.6);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(169, 16, 121, 0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #A91079;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .controls {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .map-container {
+                min-height: 300px;
+            }
+
+            .whatsapp-fab {
+                bottom: 20px;
+                right: 20px;
+                width: 48px;
+                height: 48px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ad-space-top">
+        <div class="ad-placeholder">🔷 ESPACIO PARA PUBLICIDAD 🔷</div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>💊 Ruta de Farmacias</h1>
+            <p>Encuentra farmacias abiertas cerca de ti en tiempo real</p>
+        </div>
+
+        <div id="statusMessage"></div>
+
+        <div class="controls">
+            <div class="transport-selector">
+                <button class="transport-btn active" data-transport="driving">🚗 Coche</button>
+                <button class="transport-btn" data-transport="walking">🚶 A pie</button>
+            </div>
+
+            <div class="mode-toggle">
+                <button class="mode-btn active" data-mode="normal">Ruta Normal</button>
+                <button class="mode-btn" data-mode="24h">Stock 24/365</button>
+            </div>
+
+            <button class="search-btn" id="searchBtn">BUSCAR FARMACIAS ABIERTAS</button>
+        </div>
+
+        <div class="main-content">
+            <div class="map-container">
+                <div id="map" class="map-placeholder">
+                    <p>🗺️ Haz clic en "BUSCAR FARMACIAS ABIERTAS" para cargar el mapa</p>
+                </div>
+            </div>
+
+            <div class="pharmacies-list">
+                <div class="pharmacies-header">📍 Farmacias Cercanas</div>
+                <div class="pharmacies-scroll" id="pharmaciesList">
+                    <div class="pharmacy-empty">Selecciona un modo y busca farmacias</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ad-space-bottom">
+        <div class="ad-placeholder">🔷 ESPACIO PARA PUBLICIDAD 🔷</div>
+    </div>
+
+    <button class="whatsapp-fab" id="whatsappBtn" title="Compartir por WhatsApp">💬</button>
+
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyATDJQYT6gfQAZPK7xc01IuD6Z6sFPyjBI&libraries=places,geometry"></script>
+
+    <script>
+        const appState = {
+            transportMode: 'driving',
+            routeMode: 'normal',
+            userLocation: null,
+            pharmacies: [],
+            map: null,
+            markers: [],
+            selectedPharmacy: null,
+        };
+
+        const elements = {
+            searchBtn: document.getElementById('searchBtn'),
+            statusMessage: document.getElementById('statusMessage'),
+            pharmaciesList: document.getElementById('pharmaciesList'),
+            mapContainer: document.getElementById('map'),
+            whatsappBtn: document.getElementById('whatsappBtn'),
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeEventListeners();
+            initializeMap();
+        });
+
+        function initializeEventListeners() {
+            document.querySelectorAll('[data-transport]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('[data-transport]').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    appState.transportMode = e.target.dataset.transport;
+                });
+            });
+
+            document.querySelectorAll('[data-mode]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    appState.routeMode = e.target.dataset.mode;
+                    if (appState.pharmacies.length > 0) {
+                        updatePharmacyList();
+                        updateMapMarkers();
+                    }
+                });
+            });
+
+            elements.searchBtn.addEventListener('click', searchPharmacies);
+            elements.whatsappBtn.addEventListener('click', shareViaWhatsApp);
+        }
+
+        function initializeMap() {
+            appState.map = new google.maps.Map(elements.mapContainer, {
+                zoom: 14,
+                center: { lat: 19.4326, lng: -99.1332 },
+                styles: [
+                    { elementType: 'geometry', stylers: [{ color: '#1a0a2e' }] },
+                    { elementType: 'labels.text.fill', stylers: [{ color: '#9ba1a6' }] },
+                    { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#a91079' }] },
+                    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2e0249' }] },
+                    { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#a91079' }] },
+                    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f051d' }] },
+                ],
+            });
+        }
+
+        async function searchPharmacies() {
+            showStatus('Obteniendo tu ubicación...', 'loading');
+            elements.searchBtn.classList.add('loading');
+            elements.searchBtn.disabled = true;
+
+            try {
+                const position = await new Promise((resolve, reject) => {
+                    const timeout = setTimeout(() => reject(new Error('Timeout')), 10000);
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                            clearTimeout(timeout);
+                            resolve(pos);
+                        },
+                        (err) => {
+                            clearTimeout(timeout);
+                            reject(err);
+                        }
+                    );
+                });
+
+                appState.userLocation = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude,
+                };
+
+                appState.map.setCenter(appState.userLocation);
+                showStatus('Buscando farmacias abiertas...', 'loading');
+                await fetchPharmacies();
+                showStatus(`Se encontraron ${appState.pharmacies.length} farmacias abiertas`, 'success');
+                updatePharmacyList();
+                updateMapMarkers();
+            } catch (error) {
+                appState.userLocation = { lat: 19.4326, lng: -99.1332 };
+                showStatus('Usando ubicación por defecto (CDMX)', 'loading');
+                await fetchPharmacies();
+                updatePharmacyList();
+                updateMapMarkers();
+            } finally {
+                elements.searchBtn.classList.remove('loading');
+                elements.searchBtn.disabled = false;
+            }
+        }
+
+        async function fetchPharmacies() {
+            const demoPharmacies = generateDemoPharmacies();
+            appState.pharmacies = demoPharmacies;
+        }
+
+        function generateDemoPharmacies() {
+            const pharmacies = [
+                { id: '1', name: 'Farmacia del Dr. Simi - Centro', address: 'Av. Paseo de la Reforma 505, Col. Cuauhtémoc', lat: 19.4326 + Math.random() * 0.02, lng: -99.1332 + Math.random() * 0.02, phone: '+52 55 5555 0001', hours: '7:00 - 22:00', is24h: false, distance: Math.random() * 5 + 0.5, duration: Math.random() * 20 + 5 },
+                { id: '2', name: 'Farmacia Guadalajara - 24 Horas', address: 'Av. Paseo de la Reforma 222, Col. Juárez', lat: 19.4326 + Math.random() * 0.02, lng: -99.1332 + Math.random() * 0.02, phone: '+52 55 5555 0002', hours: '24 Horas', is24h: true, distance: Math.random() * 5 + 0.5, duration: Math.random() * 20 + 5 },
+                { id: '3', name: 'Farmacia Benavides - Reforma', address: 'Paseo de la Reforma 150, Col. Cuauhtémoc', lat: 19.4326 + Math.random() * 0.02, lng: -99.1332 + Math.random() * 0.02, phone: '+52 55 5555 0003', hours: '8:00 - 21:00', is24h: false, distance: Math.random() * 5 + 0.5, duration: Math.random() * 20 + 5 },
+                { id: '4', name: 'Farmacia Similares - 24h', address: 'Av. Chapultepec 100, Col. Roma', lat: 19.4326 + Math.random() * 0.02, lng: -99.1332 + Math.random() * 0.02, phone: '+52 55 5555 0004', hours: '24 Horas', is24h: true, distance: Math.random() * 5 + 0.5, duration: Math.random() * 20 + 5 },
+                { id: '5', name: 'Farmacia Cruz Azul', address: 'Calle Niza 56, Col. Juárez', lat: 19.4326 + Math.random() * 0.02, lng: -99.1332 + Math.random() * 0.02, phone: '+52 55 5555 0005', hours: '7:00 - 23:00', is24h: false, distance: Math.random() * 5 + 0.5, duration: Math.random() * 20 + 5 },
+            ];
+
+            if (appState.routeMode === '24h') {
+                return pharmacies.filter(p => p.is24h).sort((a, b) => a.distance - b.distance);
+            }
+
+            return pharmacies.sort((a, b) => a.distance - b.distance);
+        }
+
+        function updatePharmacyList() {
+            const filtered = appState.routeMode === '24h' 
+                ? appState.pharmacies.filter(p => p.is24h)
+                : appState.pharmacies;
+
+            if (filtered.length === 0) {
+                elements.pharmaciesList.innerHTML = '<div class="pharmacy-empty">No hay farmacias disponibles en este modo</div>';
+                return;
+            }
+
+            elements.pharmaciesList.innerHTML = filtered.map(pharmacy => `
+                <div class="pharmacy-item" onclick="selectPharmacy('${pharmacy.id}')">
+                    <div class="pharmacy-info">
+                        <div class="pharmacy-name">
+                            ${pharmacy.name}
+                            ${pharmacy.is24h ? '<span class="verified-badge">✓ 24h</span>' : ''}
+                        </div>
+                        <div class="pharmacy-address">${pharmacy.address}</div>
+                        <div class="pharmacy-hours">⏰ ${pharmacy.hours}</div>
+                    </div>
+                    <div class="pharmacy-distance">${pharmacy.distance.toFixed(1)} km<br><small>${pharmacy.duration} min</small></div>
+                </div>
+            `).join('');
+        }
+
+        function updateMapMarkers() {
+            appState.markers.forEach(marker => marker.setMap(null));
+            appState.markers = [];
+
+            const filtered = appState.routeMode === '24h' 
+                ? appState.pharmacies.filter(p => p.is24h)
+                : appState.pharmacies;
+
+            new google.maps.Marker({
+                position: appState.userLocation,
+                map: appState.map,
+                title: 'Tu ubicación',
+                icon: 'http://maps.google.com/mapfiles/ms/icons/blue-dot.png',
+            });
+
+            filtered.forEach((pharmacy, index) => {
+                const marker = new google.maps.Marker({
+                    position: { lat: pharmacy.lat, lng: pharmacy.lng },
+                    map: appState.map,
+                    title: pharmacy.name,
+                    label: String(index + 1),
+                    icon: {
+                        path: google.maps.SymbolPath.CIRCLE,
+                        scale: 8,
+                        fillColor: pharmacy.is24h ? '#FFD700' : '#A91079',
+                        fillOpacity: 0.8,
+                        strokeColor: '#ECEDEE',
+                        strokeWeight: 2,
+                    },
+                });
+
+                marker.addListener('click', () => selectPharmacy(pharmacy.id));
+                appState.markers.push(marker);
+            });
+
+            const bounds = new google.maps.LatLngBounds();
+            bounds.extend(appState.userLocation);
+            filtered.forEach(p => bounds.extend({ lat: p.lat, lng: p.lng }));
+            appState.map.fitBounds(bounds, 100);
+        }
+
+        function selectPharmacy(pharmacyId) {
+            const pharmacy = appState.pharmacies.find(p => p.id === pharmacyId);
+            if (pharmacy) {
+                appState.selectedPharmacy = pharmacy;
+                appState.map.setCenter({ lat: pharmacy.lat, lng: pharmacy.lng });
+                appState.map.setZoom(16);
+            }
+        }
+
+        function shareViaWhatsApp() {
+            if (!appState.pharmacies.length) {
+                alert('Busca farmacias primero');
+                return;
+            }
+
+            const filtered = appState.routeMode === '24h' 
+                ? appState.pharmacies.filter(p => p.is24h)
+                : appState.pharmacies;
+
+            const waypoints = filtered.map(p => `${p.lat},${p.lng}`).join('|');
+            const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${appState.userLocation.lat},${appState.userLocation.lng}&waypoints=${waypoints}`;
+            const message = `Hola, esta es mi ruta de farmacias abiertas: ${mapsUrl}`;
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function showStatus(message, type) {
+            const statusEl = elements.statusMessage;
+            statusEl.textContent = message;
+            statusEl.className = `status-message status-${type}`;
+        }
+    </script>
+</body>
+</html>
